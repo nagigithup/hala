@@ -166,4 +166,9 @@ pos_closing_cash_movements = [
 	"hala.api.quick_purchase.get_purchase_cash_movements",
 ]
 
-jinja = {"methods": ["hala.api.disbursement.disbursement_print_data"]}
+jinja = {
+	"methods": [
+		"hala.api.disbursement.disbursement_print_data",
+		"hala.print_helpers.get_sales_invoice_paid_on_invoice",
+	]
+}
