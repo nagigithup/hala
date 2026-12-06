@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from typing import Any
 
 import frappe
@@ -8,6 +7,7 @@ from frappe import _
 from frappe.utils import cint, flt, getdate, nowdate
 
 from hala.access import require_portal_access
+from hala.api.bom_import import prepare_legacy_payload
 from hala.cashier_profile import assign_current_cashier_profile, validate_cashier_document
 
 
@@ -19,7 +19,7 @@ DOCTYPE_CONFIG: dict[str, dict[str, Any]] = {
 		"module": "items",
 		"fields": ["name", "item_name", "item_group", "stock_uom", "current_stock", "standard_selling_rate", "disabled", "modified"],
 		"search": ["name", "item_name", "item_group", "barcode"],
-		"form": ["item_code", "item_name", "item_group", "stock_uom", "is_stock_item", "disabled", "standard_rate", "description"],
+		"form": ["item_code", "custom_oldseries", "item_name", "item_group", "stock_uom", "is_stock_item", "disabled", "standard_rate", "description"],
 	},
 	"Item Group": {"label": "Item Groups", "module": "items", "fields": ["name", "parent_item_group", "is_group", "modified"], "search": ["name"]},
 	"UOM": {"label": "UOMs", "module": "items", "fields": ["name", "enabled", "must_be_whole_number", "modified"], "search": ["name"]},
@@ -373,6 +373,8 @@ def save_document(doc):
 		frappe.has_permission(doctype, "create", throw=True)
 		payload.pop("name", None)
 		payload["docstatus"] = 0
+		if doctype == "BOM":
+			prepare_legacy_payload(payload, for_update=True)
 		target = frappe.get_doc(payload)
 		if doctype in ("Sales Invoice", "Payment Entry"):
 			assign_current_cashier_profile(target)

@@ -1,7 +1,11 @@
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.utils import cint
 
 from hala.access import PORTAL_ROLE
+from hala.api.bom_import import IMPORT_FIELD
+from hala.api import factory_bom
+from hala.materials import LEGACY_FIELD, VARIANT_FIELD
 
 
 def ensure_role():
@@ -208,6 +212,99 @@ def ensure_cash_only_customer_field():
 	)
 
 
+def ensure_material_fields():
+	# Retain HALA's existing legacy field and its site-specific label if present.
+	create_custom_fields(
+		{
+			"Item": [
+				{
+					"fieldname": LEGACY_FIELD,
+					"label": "Legacy Material Code",
+					"fieldtype": "Data",
+					"insert_after": "item_code",
+					"search_index": 1,
+				}
+			]
+		},
+		update=False,
+	)
+	create_custom_fields(
+		{
+			"Item": [
+				{
+					"fieldname": VARIANT_FIELD,
+					"label": "HALA Verified Material Variant",
+					"fieldtype": "Data",
+					"insert_after": LEGACY_FIELD,
+					"no_copy": 1,
+					"description": "System Managers use a distinct key only for a verified separate product sharing this legacy code.",
+				}
+			],
+			"BOM": [
+				{
+					"fieldname": IMPORT_FIELD,
+					"label": "HALA Legacy Material Code",
+					"fieldtype": "Data",
+					"insert_after": "item",
+				}
+			],
+			"BOM Item": [
+				{
+					"fieldname": IMPORT_FIELD,
+					"label": "HALA Legacy Material Code",
+					"fieldtype": "Data",
+					"insert_after": "item_code",
+				}
+			],
+		}
+	)
+	frappe.db.add_index("Item", [LEGACY_FIELD], index_name="hala_legacy_material")
+
+
+def ensure_factory_bom_fields():
+	def field(name, label, fieldtype, insert_after, **options):
+		return dict(fieldname=name, label=label, fieldtype=fieldtype, insert_after=insert_after, **options)
+
+	bom = [
+		field(
+			factory_bom.METHOD,
+			"BOM Costing Method",
+			"Select",
+			"rm_cost_as_per",
+			options=f"\n{factory_bom.FACTORY}",
+			read_only=1,
+		),
+		field(factory_bom.SOURCE, "Recipe Cost Source", "Small Text", factory_bom.METHOD, read_only=1),
+		field(factory_bom.KEY, "Factory Recipe Import Key", "Data", factory_bom.SOURCE, hidden=1, no_copy=1),
+	]
+	definitions = (
+		(factory_bom.RECORDED, "Recipe Price Recorded", "Check", {}),
+		(factory_bom.RATE, "Original Recipe Rate", "Float", {"precision": "9"}),
+		(factory_bom.AMOUNT, "Original Recipe Amount", "Float", {"precision": "9"}),
+		(factory_bom.QUANTITY, "Original Recipe Quantity", "Float", {"precision": "9"}),
+		(factory_bom.UOM, "Recipe Price UOM", "Link", {"options": "UOM"}),
+		(factory_bom.STOCK_UOM, "Recipe Price Stock UOM", "Link", {"options": "UOM"}),
+		(factory_bom.FACTOR, "Recipe Price Conversion Factor", "Float", {"precision": "9"}),
+		(factory_bom.CURRENCY, "Recipe Price Currency", "Link", {"options": "Currency"}),
+		(factory_bom.ROW, "Recipe Source Row", "Int", {}),
+	)
+	items = []
+	anchor = "base_amount"
+	for name, label, fieldtype, options in definitions:
+		items.append(field(name, label, fieldtype, anchor, read_only=1, **options))
+		anchor = name
+	create_custom_fields({"BOM": bom, "BOM Item": items}, update=False)
+
+
+def enable_factory_quantity_precision():
+	"""Apply only after approving the site-wide stock quantity precision change."""
+	settings = frappe.get_single("System Settings")
+	if cint(settings.float_precision) < 6:
+		settings.float_precision = "6"
+		settings.save()
+	return cint(settings.float_precision)
+
+
 def ensure_supplier_payment_fields():
 	"""Payment provenance only; balances remain owned by ERPNext's ledgers."""
 	create_custom_fields(
@@ -306,6 +403,8 @@ def ensure_supplier_payment_fields():
 
 def after_install():
 	ensure_role()
+	ensure_material_fields()
+	ensure_factory_bom_fields()
 	ensure_booking_fields()
 	ensure_cash_only_customer_field()
 	ensure_supplier_payment_fields()
@@ -318,6 +417,8 @@ def after_install():
 
 def after_migrate():
 	ensure_role()
+	ensure_material_fields()
+	ensure_factory_bom_fields()
 	ensure_booking_fields()
 	ensure_cash_only_customer_field()
 	ensure_supplier_payment_fields()
