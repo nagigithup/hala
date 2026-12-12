@@ -10,7 +10,7 @@ from pathlib import Path
 
 import frappe
 from frappe.model import child_table_fields, default_fields
-from frappe.utils import cint, nowdate
+from frappe.utils import cint, get_datetime, nowdate
 from frappe.utils.scheduler import is_scheduler_disabled
 
 from hala.consolidation import incoming_links
@@ -69,6 +69,7 @@ TERMINAL = {
 	"Debit Note Issued",
 }
 INVOICES = {"Purchase Invoice", "Sales Invoice", "POS Invoice"}
+ITEM_WAREHOUSE_REPOST = "Item and Warehouse"
 SUPPORTED_BOM_EXTENSIONS = {
 	"hala.api.factory_bom.FactoryBOMCosting",
 	"hala_bom_costing.bom.BOMCostingMixin",
@@ -187,6 +188,94 @@ def _disposition(link):
 	if doctype == "Stock Entry" or record and record.get("status") in TERMINAL:
 		return "closed"
 	return "open"
+
+
+def _merged_repost_items(record):
+	try:
+		rows = json.loads(record.items_to_be_repost or "[]")
+	except (TypeError, ValueError):
+		return None
+	if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+		return None
+	return rows
+
+
+def _covers_skipped_repost(entry, skipped):
+	if (
+		entry.get("repost_item_valuation") != skipped.name
+		or entry.get("item_code") != skipped.item_code
+		or entry.get("warehouse") != skipped.warehouse
+		or not skipped.posting_date
+		or skipped.posting_time is None
+		or not entry.get("posting_datetime")
+	):
+		return False
+	try:
+		return get_datetime(entry["posting_datetime"]) == get_datetime(
+			f"{skipped.posting_date} {skipped.posting_time}"
+		)
+	except (TypeError, ValueError):
+		return False
+
+
+def _repost_evidence():
+	"""Match skipped jobs to a submitted completed batch and find open repost work."""
+	rows = frappe.get_all(
+		"Repost Item Valuation",
+		filters={"docstatus": ("!=", 2)},
+		fields=[
+			"name",
+			"docstatus",
+			"status",
+			"item_code",
+			"warehouse",
+			"based_on",
+			"posting_date",
+			"posting_time",
+			"voucher_type",
+			"voucher_no",
+			"items_to_be_repost",
+			"modified",
+		],
+		order_by="name",
+	)
+	skipped = {
+		row.name: row
+		for row in rows
+		if row.docstatus == 1 and row.status == "Skipped" and row.based_on == ITEM_WAREHOUSE_REPOST
+	}
+	completed = defaultdict(list)
+	pending = defaultdict(list)
+	unscoped = []
+	for row in rows:
+		entries = _merged_repost_items(row)
+		if row.docstatus == 1 and row.status == "Completed":
+			if row.based_on == ITEM_WAREHOUSE_REPOST:
+				for entry in entries or []:
+					job = skipped.get(entry.get("repost_item_valuation"))
+					if job and row.name != job.name and _covers_skipped_repost(entry, job):
+						completed[job.name].append(
+							{"name": row.name, "modified": row.modified, "skipped_modified": job.modified}
+						)
+			continue
+		if row.docstatus == 1 and row.status == "Skipped":
+			continue
+		evidence = {"name": row.name, "status": row.status, "modified": row.modified}
+		items = {row.item_code} - {None, ""}
+		items.update(entry["item_code"] for entry in entries or [] if entry.get("item_code"))
+		if row.based_on == "Transaction" and row.voucher_type and row.voucher_no:
+			items.update(
+				frappe.get_all(
+					"Stock Ledger Entry",
+					filters={"voucher_type": row.voucher_type, "voucher_no": row.voucher_no},
+					pluck="item_code",
+				)
+			)
+		if not items or entries is None:
+			unscoped.append(evidence)
+		for item in items:
+			pending[item].append(evidence)
+	return completed, pending, unscoped
 
 
 def _bom_plan(requests):
@@ -334,6 +423,7 @@ def _item_plans(requests, retiring):
 		LEGACY_FIELD,
 	)
 	requests_by_legacy = _group(requests, "legacy_item_code")
+	completed_reposts, pending_reposts, unscoped_reposts = _repost_evidence()
 	result = []
 	for row in requests:
 		s, p = row["secondary_item_code"], row["primary_item_code"]
@@ -342,6 +432,10 @@ def _item_plans(requests, retiring):
 		)
 		secondary, primary = items.get(s), items.get(p)
 		blockers = []
+		pending = {job["name"]: job for job in pending_reposts[s] + pending_reposts[p] + unscoped_reposts}
+		skipped_reposts = {}
+		for job in pending.values():
+			blockers.append(f"Unresolved Repost Item Valuation {job['name']} ({job['status']}).")
 		stock = list({rec.warehouse: rec for rec in ledger[s]}.values())
 		active = [r.name for r in legacy_items[legacy]]
 		expected = {candidate["secondary_item_code"] for candidate in requests_by_legacy[legacy]} | {p}
@@ -412,6 +506,9 @@ def _item_plans(requests, retiring):
 				doctype, name = link["doctype"], link["document"]
 				if doctype in ADMIN_LINKS:
 					continue
+				if doctype == "Repost Item Valuation" and name in completed_reposts:
+					skipped_reposts[name] = completed_reposts[name]
+					continue
 				if doctype == "BOM" and (
 					name in retiring
 					or link.get("docstatus") == 1
@@ -434,6 +531,7 @@ def _item_plans(requests, retiring):
 				"warehouses": bins[s],
 				"last_ledger_by_warehouse": stock,
 				"links": links[s],
+				"repost_evidence": {"pending": pending, "verified_skipped": skipped_reposts},
 				"prices": prices[s] + prices[p],
 				"history": {code: _history(code, purchases, ledger) for code in (s, p)},
 				"modified": {code: items[code].modified for code in (s, p) if code in items},
