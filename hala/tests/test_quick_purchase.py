@@ -190,8 +190,20 @@ class TestQuickPurchase(unittest.TestCase):
 		self.assertEqual(get_item_code(barcode="HDT-SUGAR-1000"), "HDT Purchase Sugar")
 		self.assertEqual(api.derive_rate("5", "125", "SAR")["rate"], 25)
 		self.assertEqual(api.derive_rate("0.5", "12.5", "SAR")["rate"], 25)
-		with self.assertRaises(frappe.ValidationError):
-			api.derive_rate("3", "100", "SAR")
+		self.assertEqual(api.derive_rate("3", "100", "SAR")["rate"], 33.333333)
+		result = api.derive_rate("1799", "1511.62", "SAR")
+		self.assertEqual(
+			result, {"rate": 0.840256, "amount": 1511.62, "rate_precision": 6, "amount_precision": 2}
+		)
+
+		doc = self.native_invoice()
+		doc.items[0].update({"qty": 1799, "rate": result["rate"]})
+		doc.hala_expected_item_amounts = [result["amount"]]
+		doc.insert()
+		row = doc.reload().items[0]
+		self.assertEqual(row.rate, 0.840256)
+		self.assertEqual(row.amount, 1511.62)
+
 		for quantity, total in [(0, 10), (-1, 10), (1, "nan"), (1, -1), (1000000, "0.01")]:
 			with self.assertRaises(frappe.ValidationError):
 				api.derive_rate(quantity, total, "SAR")

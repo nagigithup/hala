@@ -171,12 +171,8 @@ window.HalaBookingPage = class HalaBookingPage {
 		});
 	}
 
-	async show_purchase() {
-		return window.halaCashierLayout.show_action(this.page, "purchase");
-	}
-
 	async show() {
-		if (this.purchase_only) return this.show_purchase();
+		if (this.purchase_only) return frappe.set_route("posnext");
 		document.body.classList.toggle("hala-booking-embedded", this.embedded);
 		await this.styles;
 		if (this.history) return this.load_history();

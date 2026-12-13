@@ -41,6 +41,10 @@ BOM and Manufacturing,قوائم المواد والتصنيع
 Stock,المخزون
 Payments,المدفوعات
 Accounting,الحسابات
+Sales and Customers,المبيعات والعملاء
+Purchasing and Suppliers,المشتريات والموردون
+Accounts and Payments,الحسابات والمدفوعات
+Daily Sales Journal,تقرير يومية المبيعات
 New Item,صنف جديد
 New Customer,عميل جديد
 New Supplier,مورد جديد
@@ -79,6 +83,7 @@ Supplier Outstanding,مستحقات الموردين
 Purchase Order,أمر شراء
 Purchase Receipt,استلام شراء
 Purchase Invoice,فاتورة شراء
+Customized Purchase Invoice,فاتورة المشتريات المعدلة
 Purchase Returns,مرتجعات الشراء
 Landed Cost Voucher,سند تكلفة الوصول
 Quotation,عرض سعر
@@ -105,6 +110,8 @@ Payments Made,المدفوعات للموردين
 Receive Payment,استلام دفعة
 Pay Supplier,دفع للمورد
 Internal Transfer,تحويل داخلي
+Internal Payment Transfer,تحويل داخلي بين الحسابات
+Internal Stock Transfer,تحويل المخزون الداخلي
 Journal Entry,قيد يومية
 Trial Balance,ميزان المراجعة
 Balance Sheet,الميزانية العمومية

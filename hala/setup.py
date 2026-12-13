@@ -1,11 +1,13 @@
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 from frappe.utils import cint
 
 from hala.access import PORTAL_ROLE
 from hala.api.bom_import import IMPORT_FIELD
 from hala.api import factory_bom
 from hala.materials import LEGACY_FIELD, VARIANT_FIELD
+from hala.posnext_workspace import ensure_purchase_shortcut
 
 
 def ensure_role():
@@ -410,6 +412,7 @@ def after_install():
 	ensure_supplier_payment_fields()
 	ensure_disbursement_setup()
 	ensure_quick_purchase_fields()
+	ensure_purchase_shortcut()
 	from hala.api.booking_history import backfill_booking_origins
 
 	backfill_booking_origins()
@@ -424,6 +427,7 @@ def after_migrate():
 	ensure_supplier_payment_fields()
 	ensure_disbursement_setup()
 	ensure_quick_purchase_fields()
+	ensure_purchase_shortcut()
 	from hala.api.booking_history import backfill_booking_origins
 
 	backfill_booking_origins()
@@ -500,7 +504,16 @@ def install_disbursement():
 	frappe.clear_cache()
 
 
+def ensure_quick_purchase_rate_precision():
+	item_doctype = "Purchase Invoice Item"
+	item_meta = frappe.get_meta(item_doctype)
+	for fieldname in ("rate", "base_rate", "net_rate", "base_net_rate"):
+		if cint(item_meta.get_field(fieldname).precision) != 6:
+			make_property_setter(item_doctype, fieldname, "precision", "6", "Select")
+
+
 def ensure_quick_purchase_fields():
+	ensure_quick_purchase_rate_precision()
 	create_custom_fields(
 		{
 			"Purchase Invoice": [
@@ -564,5 +577,6 @@ def ensure_quick_purchase_fields():
 
 def install_quick_purchase():
 	ensure_quick_purchase_fields()
-	frappe.reload_doc("hala", "page", "hala_booking")
+	frappe.reload_doc("hala", "page", "hala_quick_purchase")
+	ensure_purchase_shortcut()
 	frappe.clear_cache()
