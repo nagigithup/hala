@@ -28,7 +28,7 @@
 	}
 
 	async function enable_inline_payment(frm) {
-		if (frm.doc.custom_hala_quick_purchase || (typeof window !== "undefined" && window.name === "hala-quick-purchase")) return;
+		if (frm.doc.custom_hala_quick_purchase || frm.hala_native_purchase) return;
 		if (frm.doc.docstatus !== 0 || !frm.doc.custom_hala_supplier_payment) {
 			inline_preview(frm);
 			return;
@@ -46,7 +46,7 @@
 	}
 
 	async function route_overpayment(frm) {
-		if (frm.doc.custom_hala_quick_purchase || (typeof window !== "undefined" && window.name === "hala-quick-purchase")) return;
+		if (frm.doc.custom_hala_quick_purchase || frm.hala_native_purchase) return;
 		const total = flt(frm.doc.rounded_total || frm.doc.grand_total);
 		if (frm.doc.docstatus !== 0 || !frm.doc.is_paid || frm.doc.is_return || total <= 0 || flt(frm.doc.paid_amount) <= total) return;
 		const amount = frm.doc.paid_amount;
@@ -235,6 +235,7 @@
 		total_advance: inline_preview,
 		write_off_amount: inline_preview,
 		async refresh(frm) {
+			if (frm.hala_native_purchase) return;
 			inline_preview(frm);
 			frm.set_df_property("paid_amount", "description", __("Invoice settlement only. For the full cash/bank outflow and supplier advances, submit the invoice and use Supplier Payment."));
 			if (frm.is_new() || frm.doc.docstatus === 2 || frm.doc.is_return) return;
@@ -266,9 +267,3 @@
 		},
 	});
 })();
-
-// The Booking purchase pane hosts this actual native form, with its controllers intact.
-if (typeof window !== "undefined" && (window.name === "hala-quick-purchase" || new URLSearchParams(window.location.search).get("hala_quick_purchase") === "1")) {
-	frappe.require(["/assets/hala/css/quick_purchase.css", "/assets/hala/js/quick_purchase_form.js"])
-		.then(() => window.halaQuickPurchase.mount(cur_frm));
-}

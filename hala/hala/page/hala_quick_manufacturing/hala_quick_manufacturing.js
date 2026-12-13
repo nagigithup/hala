@@ -274,11 +274,14 @@ class HalaQuickManufacturing {
 
 	render_preview(data) {
 		const escape = frappe.utils.escape_html;
+		const bom_material_cost = data.bom_material_cost == null
+			? __("Unavailable") : format_currency(data.bom_material_cost, data.currency);
 		this.$summary.html(`
 			<div><span>${__("Expected Finished Quantity")}</span><strong>${this.format_qty(data.expected_finished_qty)} ${escape(data.finished_uom || "")}</strong></div>
 			<div><span>${__("Raw Materials Count")}</span><strong>${data.raw_materials_count}</strong></div>
 			<div><span>${__("Material Shortages")}</span><strong class="${data.shortages_count ? "text-danger" : "text-success"}">${data.shortages_count}</strong></div>
-			<div><span>${__("Estimated Manufacturing Cost")}</span><strong>${format_currency(data.estimated_manufacturing_cost, data.currency)}</strong></div>
+			<div><span>${__("BOM Material Cost")}</span><strong>${bom_material_cost}</strong></div>
+			<div><span>${__("Estimated Stock Issue Cost")}</span><strong>${format_currency(data.estimated_manufacturing_cost, data.currency)}</strong></div>
 		`);
 		const rows = data.components.map((row) => {
 			const short = row.shortage > 0;
@@ -301,7 +304,7 @@ class HalaQuickManufacturing {
 		if (data.blocking_shortage) {
 			this.$validation.html(`<span class="text-danger">${__("Available material quantity is lower than the required quantity.")}</span>`);
 		} else if (data.negative_stock_enabled) {
-			this.$validation.html(`<span class="text-warning">${__("Negative stock is allowed by ERPNext settings. The final submission will use standard validation.")}</span>`);
+			this.$validation.html(`<span class="text-warning">${__("Negative stock is allowed. Estimated stock issue cost may use fallback rates for missing stock.")}</span>`);
 		} else {
 			this.$validation.html(`<span class="text-success">${__("Materials are available for manufacturing.")}</span>`);
 		}

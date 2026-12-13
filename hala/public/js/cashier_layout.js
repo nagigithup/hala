@@ -30,14 +30,6 @@
 			roles: ["سند الصرف", "System Manager"],
 		},
 		{
-			id: "purchase",
-			label: "فاتورة مشتريات",
-			icon: "shopping-cart",
-			script: "quick_purchase",
-			controller: "HalaQuickPurchase",
-			roles: ["Purchase Manager", "System Manager"],
-		},
-		{
 			id: "booking-history",
 			label: "سجل فواتير الحجز",
 			icon: "clock",

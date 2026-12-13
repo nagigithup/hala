@@ -40,7 +40,11 @@ doctype_js = {
 	"Sales Invoice": "public/js/sales_invoice.js",
 }
 
+extend_doctype_class = {"BOM": ["hala.api.factory_bom.FactoryBOMCosting"]}
+
 doc_events = {
+	"Item": {"before_validate": "hala.materials.validate_item_identity"},
+	"BOM": {"before_insert": "hala.api.bom_import.validate_legacy_import"},
 	"Purchase Invoice": {
 		"before_validate": [
 			"hala.api.quick_purchase.validate_native_form",

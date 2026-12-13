@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "module": "Hala",
+ "name": "hala-quick-purchase",
+ "page_name": "hala-quick-purchase",
+ "roles": [
+  {"role": "Purchase Manager"},
+  {"role": "System Manager"}
+ ],
+ "shared_page": 1,
+ "standard": "Yes",
+ "title": "Customized Purchase Invoice"
+}

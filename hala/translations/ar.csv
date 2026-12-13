@@ -41,6 +41,10 @@ BOM and Manufacturing,قوائم المواد والتصنيع
 Stock,المخزون
 Payments,المدفوعات
 Accounting,الحسابات
+Sales and Customers,المبيعات والعملاء
+Purchasing and Suppliers,المشتريات والموردون
+Accounts and Payments,الحسابات والمدفوعات
+Daily Sales Journal,تقرير يومية المبيعات
 New Item,صنف جديد
 New Customer,عميل جديد
 New Supplier,مورد جديد
@@ -79,6 +83,7 @@ Supplier Outstanding,مستحقات الموردين
 Purchase Order,أمر شراء
 Purchase Receipt,استلام شراء
 Purchase Invoice,فاتورة شراء
+Customized Purchase Invoice,فاتورة المشتريات المعدلة
 Purchase Returns,مرتجعات الشراء
 Landed Cost Voucher,سند تكلفة الوصول
 Quotation,عرض سعر
@@ -105,6 +110,8 @@ Payments Made,المدفوعات للموردين
 Receive Payment,استلام دفعة
 Pay Supplier,دفع للمورد
 Internal Transfer,تحويل داخلي
+Internal Payment Transfer,تحويل داخلي بين الحسابات
+Internal Stock Transfer,تحويل المخزون الداخلي
 Journal Entry,قيد يومية
 Trial Balance,ميزان المراجعة
 Balance Sheet,الميزانية العمومية
@@ -161,6 +168,9 @@ Expected Finished Quantity,كمية المنتج المتوقعة
 Raw Materials Count,عدد المواد الخام
 Material Shortages,نواقص المواد
 Estimated Manufacturing Cost,تكلفة التصنيع التقديرية
+BOM Material Cost,تكلفة المواد حسب قائمة المواد
+Estimated Stock Issue Cost,التكلفة التقديرية لصرف المواد
+Unavailable,غير متاح
 Required Qty,الكمية المطلوبة
 Stock Qty,الكمية المتوفرة
 Difference / Shortage,الفرق / النقص
@@ -301,3 +311,55 @@ The selected cashier is not authorized for this deposit branch or has no active 
 The selected cashier no longer has an active shift.,لم تعد لدى الكاشير المحدد وردية مفتوحة.
 The original deposit has no Cashier Profile.,لا يحتوي سند التأمين الأصلي على ملف كاشير.
 Delivery Time,وقت التسليم
+Legacy Material Code,رمز المادة السابق
+HALA Legacy Material Code,رمز المادة السابق في حلا
+HALA Verified Material Variant,معرّف نوع المادة المعتمد في حلا
+System Managers use a distinct key only for a verified separate product sharing this legacy code.,يستخدم مدير النظام معرّفًا مختلفًا فقط لمنتج منفصل تم التحقق منه ويشارك هذا الرمز السابق.
+HALA material verification is unavailable. Ask your administrator to migrate the site.,التحقق من مواد حلا غير متاح. اطلب من مدير النظام تحديث مخطط الموقع.
+Only a System Manager can verify a distinct HALA material variant.,لا يمكن اعتماد نوع مادة مختلف في حلا إلا بواسطة مدير النظام.
+Enter a legacy material code before verifying a HALA material variant.,أدخل رمز المادة السابق قبل اعتماد نوع المادة في حلا.
+an item you do not have permission to view,صنف ليس لديك صلاحية عرضه
+Duplicate HALA material,مادة مكررة في حلا
+Legacy material {0} already has an active Item: {1}. Use its UOM table or ask a System Manager to verify a distinct variant.,يوجد صنف نشط للرمز السابق {0}: {1}. استخدم جدول وحدات القياس للصنف أو اطلب من مدير النظام التحقق من النوع المختلف.
+Enter a legacy material code for the BOM import.,أدخل رمز المادة السابق لاستيراد قائمة المواد.
+Legacy material {0} has no active Item.,لا يوجد صنف نشط للرمز السابق {0}.
+Legacy material {0} has ambiguous active Items: {1}. Verify the distinct materials before importing.,يرتبط الرمز السابق {0} بأصناف نشطة غير محسومة: {1}. تحقّق من المواد المختلفة قبل الاستيراد.
+Select one verified active Item for legacy material {0}: {1}. A UOM does not identify a variant.,اختر صنفًا نشطًا معتمدًا واحدًا للرمز السابق {0}: {1}. وحدة القياس لا تحدد نوع الصنف.
+Item {0} is unavailable for manufacturing.,الصنف {0} غير متاح للتصنيع.
+Enter a positive recipe quantity.,أدخل كمية وصفة أكبر من صفر.
+Quantity {0} in {1} cannot be represented at the current BOM precision.,لا يمكن تمثيل الكمية {0} بوحدة {1} بالدقة الحالية لقائمة المواد.
+Item {0} has no valid conversion from {1} to {2}.,لا يوجد تحويل صالح للصنف {0} من {1} إلى {2}.
+Conflicting legacy material codes were supplied for the BOM import.,تم إدخال رموز مواد سابقة متعارضة لاستيراد قائمة المواد.
+Provide a BOM recipe containing an item list.,قدّم وصفة لقائمة المواد تتضمن قائمة الأصناف.
+Enter a positive UOM conversion factor.,أدخل معامل تحويل لوحدة القياس أكبر من صفر.
+Enter a non-negative recipe rate within the supported range.,أدخل سعر وحدة غير سالب للوصفة ضمن النطاق المدعوم.
+Unit of Measure {0} requires a whole quantity.,تتطلب وحدة القياس {0} كمية صحيحة.
+Unit of Measure {0} is missing or disabled.,وحدة القياس {0} غير موجودة أو معطلة.
+The supplied UOM factor differs from the verified factor for Item {0}.,معامل تحويل الوحدة المُدخل يختلف عن المعامل المعتمد للصنف {0}.
+Add UOM {0} to Item {1} before importing this factory-priced line.,أضف وحدة القياس {0} إلى الصنف {1} قبل استيراد هذا السطر بسعر وصفة المصنع.
+Item {0} is no longer the active primary. Prepare the recipe again using Item {1}.,لم يعد الصنف {0} هو الصنف الأساسي النشط. أعد تجهيز الوصفة باستخدام الصنف {1}.
+BOM {0} has a circular sub-assembly reference.,تحتوي قائمة المواد {0} على مرجع دائري لتجميع فرعي.
+BOM {0} has an invalid output quantity or stock UOM.,كمية الإنتاج أو وحدة المخزون غير صالحة في قائمة المواد {0}.
+"BOM {0}, item {1}: the saved stock UOM does not match the Item.",قائمة المواد {0}، الصنف {1}: وحدة المخزون المحفوظة لا تطابق وحدة مخزون الصنف.
+Item {0}: the configured factor {1} from {2} to {3} should be {4}.,الصنف {0}: معامل التحويل المضبوط {1} من {2} إلى {3} يجب أن يكون {4}.
+"BOM {0}, item {1}: factor {2} from {3} to {4} does not match the required factor {5}.",قائمة المواد {0}، الصنف {1}: معامل التحويل {2} من {3} إلى {4} لا يطابق المعامل المطلوب {5}.
+"BOM {0}, item {1}: the saved stock quantity does not match the recipe quantity and conversion.",قائمة المواد {0}، الصنف {1}: كمية المخزون المحفوظة لا تطابق كمية الوصفة ومعامل التحويل.
+BOM {0} has outdated exploded material quantities.,كميات المكونات المفصّلة في قائمة المواد {0} غير محدّثة.
+"BOM {0}, item {1}: required stock quantity {2} differs from the generated Stock Entry quantity {3}.",قائمة المواد {0}، الصنف {1}: كمية المخزون المطلوبة {2} تختلف عن الكمية {3} في قيد المخزون المُنشأ.
+The requested quantity produces no finished stock at the current precision.,لا تنتج الكمية المطلوبة أي مخزون من المنتج النهائي وفق الدقة الحالية.
+Negative stock is allowed. Estimated stock issue cost may use fallback rates for missing stock.,يُسمح بالمخزون السالب. قد تستخدم تكلفة الصرف التقديرية أسعاراً بديلة للكميات غير المتوفرة.
+Invalid factory recipe value for {0}.,قيمة {0} في وصفة المصنع غير صالحة.
+Factory recipe row {0} has a conflicting UOM conversion factor.,معامل تحويل الوحدة في صف وصفة المصنع {0} غير مطابق.
+Factory recipe row {0} points to a phantom BOM. Review it as a sub-assembly.,يشير الصف {0} إلى قائمة مواد وسيطة. راجع التجميع الفرعي.
+"Factory recipe row {0} has a quantity, rate and amount that do not agree.",الكمية وسعر الوحدة والمبلغ في صف وصفة المصنع {0} غير متطابقة.
+Factory recipe import requires at least six places of stock quantity precision.,يتطلب استيراد وصفة المصنع ست خانات عشرية على الأقل لكميات المخزون.
+Provide the original factory recipe and its source reference.,أدخل وصفة المصنع الأصلية ومرجع مصدرها.
+Select a valid Company for the factory recipe.,حدد شركة صالحة لوصفة المصنع.
+Select a valid Currency for the factory recipe.,حدد عملة صالحة لوصفة المصنع.
+Factory recipe source row numbers must be positive and unique.,يجب أن تكون أرقام صفوف وصفة المصنع الأصلية موجبة وفريدة.
+The factory recipe preview has changed. Review a fresh preview before importing.,تغيّرت معاينة وصفة المصنع. راجع معاينة جديدة قبل الاستيراد.
+Retire the active BOM for this item and company before importing a factory recipe.,أوقف قائمة المواد النشطة لهذا الصنف وهذه الشركة قبل استيراد وصفة المصنع.
+Create factory-priced BOMs from an approved HALA recipe preview.,أنشئ قوائم المواد بأسعار المصنع من معاينة وصفة معتمدة في حلا.
+Original factory recipe fields are locked. Import a new recipe for changes.,حقول وصفة المصنع الأصلية مقفلة. استورد وصفة جديدة لإجراء التعديلات.
+Invalid original factory price or quantity on BOM row {0}.,سعر المصنع الأصلي أو الكمية غير صالحة في صف قائمة المواد {0}.
+A positive BOM currency conversion rate is required.,يلزم سعر صرف موجب لعملة قائمة المواد.

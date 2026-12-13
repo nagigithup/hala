@@ -1,13 +1,15 @@
-# Simplified Purchase Invoice in Hala Booking
+# Customized Purchase Invoice in POSNext
 
-Open `/desk/hala-booking` and choose **فاتورة مشتريات**. The action is available
+Open `/desk/posnext` and choose **Customized Purchase Invoice** (**فاتورة المشتريات المعدلة**)
+under **اختصاراتك**, beside **فاتورة مبيعات**. The shortcut is available
 to the existing **Purchase Manager** role and System Manager, subject to native
-Purchase Invoice permissions. Ordinary cashiers do not receive purchase rights.
+Purchase Invoice permissions. You can save and submit an invoice without opening
+POS or a shift. Payments from a POS cash drawer still need the matching open shift.
 
-The simplified Arabic RTL pane contains the actual ERPNext Purchase Invoice
-form. Supplier defaults, items, buying price lists, UOM conversion, taxes,
-discounts, currency conversion, saving, submission and workflow actions continue
-to use its native controllers and save endpoints.
+The shortcut opens a standalone HALA Desk page with the recent invoice list.
+Choose **فاتورة جديدة** to open HALA's Arabic entry form on that page. The page
+uses ERPNext's Purchase Invoice controls, calculations, permissions, workflow
+actions and save endpoint. Saving refreshes the recent invoice list in place.
 
 ## Independent checkboxes
 
@@ -42,6 +44,10 @@ warehouse and discount are available through the native item grid.
   obtains the real conversion factor and stock quantity.
 - The precision helper uses the native rate/amount precision. An amount that
   cannot be represented at that precision is reported for correction.
+- HALA sets the precision of Purchase Invoice Item `rate`, `base_rate`,
+  `net_rate` and `base_net_rate` to six. Line amounts and invoice totals use
+  the existing currency precision. A quantity of 1,799 and line amount of
+  SAR 1,511.62 give a unit rate of SAR 0.840256.
 - Versioned row intents reject stale responses and prevent calculation loops.
   A transient, unpersisted amount snapshot checks the server's final native line
   calculation before saving. It never overrides native rate/amount calculation.
@@ -52,8 +58,9 @@ quantity to 10 retains total 150 and derives rate 15. Selecting Gram updates the
 native stock quantity to 10 Gram while retaining that entered quantity/total.
 
 Tax-inclusive and exclusive behavior comes from the native tax configuration.
-The pane displays its tax inclusion notice and native totals. Advanced settings
-restore the full native form and workflow actions while preserving entered data.
+The page displays its tax inclusion notice and native totals. Advanced settings
+expand additional controls on the same page. Workflow actions appear in the
+page's Actions menu for a saved invoice when allowed for the current user.
 
 ## Native payment and cashier closing
 
@@ -161,6 +168,12 @@ bench --site YOUR_SITE clear-cache
 Restart production processes through the deployment's usual process manager.
 Refresh the browser after installation.
 
+The HALA install and migration hooks apply the rate precision. To configure it
+manually, open the ERPNext site from Frappe Cloud and search Desk for **Customize
+Form**. Select **Purchase Invoice Item** as the form type. Expand each of the four
+rate fields listed above, set **Precision** to **6**, click **Update**, and reload
+the invoice form.
+
 ## Files changed for this task
 
 Hala:
@@ -168,12 +181,12 @@ Hala:
 - `hala/api/quick_purchase.py`: role checks, permitted history/UOMs, precision,
   native-form guards, approval checks, request recovery, print options and closing
   GL adapter.
-- `hala/public/js/quick_purchase.js`: Booking purchase pane and recent invoices.
+- `hala/public/js/quick_purchase.js`: purchase pane and recent invoices.
 - `hala/public/js/quick_purchase_form.js`: native form layout, independent flags,
   amount/rate input intents, validation, save/submit/print and advanced view.
-- `hala/public/css/quick_purchase.css`: Arabic RTL and responsive layout.
-- `hala/public/js/booking_page.js`, `hala/hala/page/hala_booking/hala_booking.json`:
-  authorized entry point and Purchase Manager page access.
+- `hala/public/css/quick_purchase.bundle.css`: Arabic RTL and responsive layout.
+- `hala/hala/page/hala_quick_purchase/`, `hala/posnext_workspace.py`: authorized
+  Desk page and POSNext workspace shortcut.
 - `hala/public/js/purchase_invoice.js`, `hala/api/supplier_payment.py`: isolate the
   separate overpayment helper from marked native quick purchases.
 - `hala/public/js/booking_pos_print.bundle.js`: native Purchase Invoice PDF/QZ path.

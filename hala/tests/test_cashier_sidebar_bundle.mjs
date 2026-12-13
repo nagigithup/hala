@@ -21,9 +21,9 @@ const original = ["booking", "deposit", "receipt", "booking-history"];
 const cases = [
 	{roles: ["Hala Portal User"], actions: []},
 	{roles: ["سند الصرف"], actions: ["disbursement"]},
-	{roles: ["Purchase Manager"], actions: ["purchase"]},
-	{roles: ["سند الصرف", "Purchase Manager"], actions: ["disbursement", "purchase"]},
-	{roles: ["System Manager"], actions: ["disbursement", "purchase"]},
+	{roles: ["Purchase Manager"], actions: []},
+	{roles: ["سند الصرف", "Purchase Manager"], actions: ["disbursement"]},
+	{roles: ["System Manager"], actions: ["disbursement"]},
 ];
 
 // Exercise the built asset across permissions, all existing pages and repeated mounts.
@@ -38,12 +38,10 @@ for (let reload = 0; reload < 2; reload++) for (const {roles, actions} of cases)
 		set_route: (...route) => routes.push(route),
 		require: async script => scripts.push(script),
 	};
-	for (const [id, controller] of [["disbursement", "HalaDisbursement"], ["purchase", "HalaQuickPurchase"]]) {
-		window[controller] = class {
-			constructor(page) {this.page = page; this.dialog = {$wrapper: $("<div></div>")};}
-			async show() {shown.push(id);}
-		};
-	}
+	window.HalaDisbursement = class {
+		constructor(page) {this.page = page; this.dialog = {$wrapper: $("<div></div>")};}
+		async show() {shown.push("disbursement");}
+	};
 	window.eval(bundle);
 	const page = {main: $("main")};
 	for (const active of original) {
@@ -66,11 +64,11 @@ for (let reload = 0; reload < 2; reload++) for (const {roles, actions} of cases)
 			}
 			const button = links.filter(`[data-hala-nav="${id}"]`);
 			assert.ok(button.is('button[type="button"]'));
-			assert.equal(button.find("svg").attr("data-icon"), id === "purchase" ? "shopping-cart" : "banknote-arrow-up");
+			assert.equal(button.find("svg").attr("data-icon"), "banknote-arrow-up");
 			button.trigger("click");
 			await new Promise(setImmediate);
 			assert.equal(shown.at(-1), id);
-			assert.equal(scripts.at(-1), `/assets/hala/js/${id === "purchase" ? "quick_purchase" : "disbursement"}.js`);
+			assert.equal(scripts.at(-1), "/assets/hala/js/disbursement.js");
 			assert.equal(links.filter('[aria-current="page"]').attr("data-hala-nav"), id);
 			const instance = page[`hala_nav_${id}`];
 			assert.equal(instance.page, page);
@@ -83,4 +81,4 @@ for (let reload = 0; reload < 2; reload++) for (const {roles, actions} of cases)
 	}
 	window.close();
 }
-console.log(`PASS: hashed production asset ${url}; six ordered items, role visibility, original routes, existing dialog actions, active-state restoration and repeated mounts without duplicates.`);
+console.log(`PASS: hashed production asset ${url}; ordered links, purchase action removed, disbursement visibility, active-state restoration and repeated mounts without duplicates.`);

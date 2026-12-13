@@ -1,5 +1,5 @@
 frappe.pages["hala-booking-history"].on_page_load = function (wrapper) {
-	wrapper.hala_history_ready = frappe.require("/assets/hala/js/booking_page.js").then(() => {
+	wrapper.hala_history_ready = frappe.require("booking_page.bundle.js").then(() => {
 		wrapper.hala_history = new window.HalaBookingPage(wrapper, {history: true});
 	});
 };

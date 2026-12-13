@@ -1,40 +1,8 @@
-body.hala-native-purchase:not(.hala-purchase-advanced) :is(.navbar, .page-head, .body-sidebar-container, .body-sidebar, .dock, .sidebar-edge, .sidebar-toggle),
-body.hala-native-purchase :is(.layout-side-section, .standard-sidebar) {
-	display: none !important;
-}
-
-body.hala-native-purchase:not(.hala-purchase-advanced) .main-section {
-	width: 100% !important;
-	margin: 0 !important;
-}
-
-body.hala-native-purchase .layout-main-section-wrapper {
-	margin: 0 !important;
-	padding: 0 !important;
-}
-
-body.hala-native-purchase .page-container {
-	padding: 0 !important;
-}
-
-.hala-purchase-dialog .modal-dialog {
-	width: calc(100% - 32px);
-	max-width: 1280px;
-}
-
-.hala-purchase-dialog :is(.modal-header, .modal-body) {
-	padding: 16px 20px;
-	text-align: right;
-}
-
-.hala-purchase-dialog .modal-body {
-	background: var(--subtle-fg, #f7f8fa);
-}
-
-.hala-purchase-dialog-pane {
+.hala-purchase-page {
 	display: grid;
 	gap: 16px;
 	min-width: 0;
+	padding-block: 16px;
 }
 
 .hala-purchase-tools {
@@ -50,14 +18,12 @@ body.hala-native-purchase .page-container {
 	white-space: normal;
 }
 
-.hala-purchase-iframe {
-	display: block;
-	width: 100%;
-	height: 74vh;
-	min-height: 440px;
-	border: 1px solid var(--border-color, #e2e2e2);
-	border-radius: var(--border-radius-lg, 12px);
-	background: var(--card-bg, #fff);
+.hala-purchase-page [data-purchase-entry]:empty {
+	display: none;
+}
+
+.hala-purchase-page [data-advanced] > [data-fieldtype="Table"] {
+	grid-column: 1 / -1;
 }
 
 .hala-native-purchase-pane {
@@ -171,6 +137,7 @@ body.hala-native-purchase .page-container {
 	display: grid;
 	gap: 16px;
 	min-width: 0;
+	overflow-x: auto;
 }
 
 .hala-purchase-items .form-grid {
@@ -239,10 +206,6 @@ body.hala-native-purchase .page-container {
 	margin-bottom: 16px;
 }
 
-.hala-purchase-return {
-	margin: 12px;
-}
-
 .hala-purchase-history {
 	min-width: 0;
 	padding: 16px;
@@ -305,17 +268,11 @@ body.hala-native-purchase .page-container {
 }
 
 @media (max-width: 575px) {
-	.hala-purchase-dialog .modal-dialog {
-		width: auto;
-		margin: 8px;
-	}
-
-	.hala-purchase-dialog :is(.modal-header, .modal-body),
 	.hala-native-purchase-pane {
 		padding: 16px 12px;
 	}
 
-	.hala-purchase-dialog-pane,
+	.hala-purchase-page,
 	.hala-native-purchase-pane {
 		gap: 16px;
 	}

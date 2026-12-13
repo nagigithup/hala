@@ -1,3 +1,7 @@
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import flt
@@ -6,7 +10,7 @@ from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 from erpnext.stock.utils import get_stock_balance
 
 from hala.access import PORTAL_ROLE
-from hala.api.quick_manufacturing import get_context, manufacture, preview
+from hala.api.quick_manufacturing import _preview, get_context, manufacture, preview
 
 
 COMPANY = "_Test Company"
@@ -33,12 +37,79 @@ def make_test_item(item_code, stock_uom="Kg", valuation_rate=0, uoms=None):
 	return item
 
 
+class TestQuickManufacturingCostPreview(TestCase):
+	def test_bom_material_cost_scales_separately_from_stock_valuation(self):
+		material = frappe._dict(
+			item_code="Material",
+			item_name="Material",
+			s_warehouse=SOURCE_WAREHOUSE,
+			qty=4,
+			transfer_qty=4,
+			uom="Kg",
+			stock_uom="Kg",
+			conversion_factor=1,
+			basic_rate=80,
+			basic_amount=320,
+		)
+		stock_entry = SimpleNamespace(items=[material], posting_date="2026-01-01", posting_time="08:00:00")
+		values = frappe._dict(
+			item=frappe._dict(name="Finished", item_name="Finished", stock_uom="Kg"),
+			bom=frappe._dict(
+				name="Recipe", company=COMPANY, quantity=0.5, items=[], base_raw_material_cost=12.34
+			),
+			quantity=2,
+		)
+		with (
+			patch("hala.api.quick_manufacturing.get_stock_balance", return_value=10),
+			patch("hala.api.quick_manufacturing.is_negative_stock_allowed", return_value=False),
+			patch("hala.api.quick_manufacturing.frappe.get_cached_value", return_value="SAR"),
+		):
+			data = _preview(stock_entry, values)
+		self.assertEqual(data["bom_material_cost"], 49.36)
+		self.assertEqual(data["estimated_manufacturing_cost"], 320)
+		self.assertEqual(data["currency"], "SAR")
+		self.assertEqual((material.basic_rate, material.basic_amount), (80, 320))
+
+	def test_repeated_material_with_mixed_recipe_units_uses_posting_units_and_total_requirement(self):
+		material = frappe._dict(
+			item_code="Material", s_warehouse=SOURCE_WAREHOUSE, transfer_qty=1.5, stock_uom="Kg"
+		)
+		stock_entry = SimpleNamespace(
+			items=[material, frappe._dict(material)], posting_date="2026-01-01", posting_time="08:00:00"
+		)
+		values = frappe._dict(
+			item=frappe._dict(name="Finished", stock_uom="Kg"),
+			bom=frappe._dict(
+				name="Recipe",
+				company=COMPANY,
+				quantity=1,
+				items=[
+					frappe._dict(item_code="Material", uom="Gram", qty=1500, conversion_factor=0.001),
+					frappe._dict(item_code="Material", uom="Kg", qty=1.5, conversion_factor=1),
+				],
+			),
+			quantity=1,
+		)
+		with (
+			patch("hala.api.quick_manufacturing.get_stock_balance", return_value=2) as stock_balance,
+			patch("hala.api.quick_manufacturing.is_negative_stock_allowed", return_value=False),
+			patch("hala.api.quick_manufacturing.frappe.get_cached_value", return_value="SAR"),
+		):
+			data = _preview(stock_entry, values)
+		stock_balance.assert_called_once()
+		self.assertTrue(data["blocking_shortage"])
+		self.assertEqual(data["shortages_count"], 1)
+		for row, shortage in zip(data["components"], (0, 1)):
+			self.assertEqual((row["required_qty"], row["uom"], row["conversion_factor"]), (1.5, "Kg", 1))
+			self.assertEqual(row["shortage"], shortage)
+
+
 class TestQuickManufacturing(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
 
 	@staticmethod
-	def make_recipe():
+	def make_recipe(process_loss_percentage=0):
 		suffix = frappe.generate_hash(length=8)
 		raw_material = make_test_item(
 			f"_Test Hala QM RM {suffix}",
@@ -59,6 +130,7 @@ class TestQuickManufacturing(IntegrationTestCase):
 				"is_active": 1,
 				"is_default": 1,
 				"rm_cost_as_per": "Valuation Rate",
+				"process_loss_percentage": process_loss_percentage,
 			}
 		)
 		bom.append(
@@ -105,6 +177,7 @@ class TestQuickManufacturing(IntegrationTestCase):
 		component = five_kg["components"][0]
 		self.assertEqual(component["uom"], "Gram")
 		self.assertEqual(component["stock_uom"], "Kg")
+		self.assertAlmostEqual(component["conversion_factor"], 0.001)
 		self.assertAlmostEqual(component["required_qty"], 1500)
 		self.assertAlmostEqual(component["required_stock_qty"], 1.5)
 		self.assertAlmostEqual(component["available_qty"], 20)
@@ -148,7 +221,9 @@ class TestQuickManufacturing(IntegrationTestCase):
 			)
 			self.assertGreater(flt(finished_ledger_row.valuation_rate), 0)
 			self.assertGreater(flt(finished_ledger_row.stock_value_difference), 0)
-			self.assertTrue(any(row.item_code == raw_material.name and row.actual_qty < 0 for row in ledger_rows))
+			self.assertTrue(
+				any(row.item_code == raw_material.name and row.actual_qty < 0 for row in ledger_rows)
+			)
 
 			if quantity == 1:
 				duplicate = manufacture(
@@ -187,6 +262,31 @@ class TestQuickManufacturing(IntegrationTestCase):
 				TARGET_WAREHOUSE,
 				f"hala-qm-{frappe.generate_hash(length=20)}",
 			)
+
+	def test_process_loss_reports_net_receipt_and_preserves_stock_value(self):
+		raw_material, finished_item, bom = self.make_recipe(process_loss_percentage=10)
+		args = (finished_item.name, bom.name, 5, SOURCE_WAREHOUSE, TARGET_WAREHOUSE)
+		estimate = preview(*args)
+		self.assertAlmostEqual(estimate["expected_finished_qty"], 4.5)
+		self.assertAlmostEqual(estimate["estimated_manufacturing_cost"], 15)
+
+		request_id = f"hala-qm-{frappe.generate_hash(length=20)}"
+		result = manufacture(*args, request_id)
+		self.assertAlmostEqual(result["manufactured_qty"], 4.5)
+		duplicate = manufacture(*args, request_id)
+		self.assertAlmostEqual(duplicate["manufactured_qty"], 4.5)
+		self.assertTrue(duplicate["duplicate_request"])
+
+		ledger = frappe.get_all(
+			"Stock Ledger Entry",
+			filters={"voucher_type": "Stock Entry", "voucher_no": result["stock_entry"], "is_cancelled": 0},
+			fields=["item_code", "actual_qty", "stock_value_difference"],
+			order_by="actual_qty",
+		)
+		self.assertEqual(
+			[(row.item_code, flt(row.actual_qty), flt(row.stock_value_difference, 2)) for row in ledger],
+			[(raw_material.name, -1.5, -15), (finished_item.name, 4.5, 15)],
+		)
 
 	def test_portal_role_alone_does_not_grant_manufacturing_permissions(self):
 		user_email = f"hala-qm-{frappe.generate_hash(length=8)}@example.com"
